@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+@theme {
+  /* Unified Dark Theme Colors */
+  --color-background: #020617; /* Deep navy */
+  --color-primary: #818CF8; /* Soft indigo/blue for links/buttons */
+  --color-accent: #22D3EE; /* Cyan for gradients/accents */
+  --color-card: #0F172A; /* Slate 900 for cards */
+  --color-text: #F8FAFC; /* Clean white text */
+  --color-border: #1E293B; /* Subtle border */
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    color-scheme: dark;
+  }
+
+  body {
+    @apply text-text duration-300;
+    /* Deep navy gradient background */
+    background: linear-gradient(135deg, #020617 0%, #0f172a 50%, #170f2e 100%);
+    background-attachment: fixed;
+    min-height: 100vh;
+  }
+}

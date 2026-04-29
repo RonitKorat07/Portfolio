@@ -4,6 +4,7 @@ import { Card } from '../common/Card';
 import { Mail, Phone, MapPin, Send, Github, Linkedin, MessageSquare } from 'lucide-react';
 import api from '../../services/api';
 import emailjs from '@emailjs/browser';
+import config from '../../config';
 
 export function Contact() {
   const [formData, setFormData] = useState({ name: '', email: '', message: '' });
@@ -28,8 +29,8 @@ export function Contact() {
         // 2. EmailJS Notification (Triggered only after DB success)
         try {
           await emailjs.send(
-            import.meta.env.VITE_EMAILJS_SERVICE_ID,
-            import.meta.env.VITE_EMAILJS_TEMPLATE_ID,
+            config.EMAILJS_SERVICE_ID,
+            config.EMAILJS_TEMPLATE_ID,
             {
               name: submissionData.name,
               email: submissionData.email,
@@ -37,7 +38,7 @@ export function Contact() {
               time: submissionData.time,
               to_name: "Ronit Korat"
             },
-            import.meta.env.VITE_EMAILJS_PUBLIC_KEY
+            config.EMAILJS_PUBLIC_KEY
           );
           
           setStatus('success');

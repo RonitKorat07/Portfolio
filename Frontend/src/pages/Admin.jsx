@@ -3,8 +3,9 @@ import { Section } from '../components/layout/Section';
 import { Card } from '../components/common/Card';
 import { Button } from '../components/common/Button';
 import { Badge } from '../components/common/Badge';
-import { Plus, Trash2, Edit2, Image as ImageIcon, Check } from 'lucide-react';
+import { Plus, Trash2, Edit2, Image as ImageIcon, Check, Lock, Eye, EyeOff } from 'lucide-react';
 import api, { adminApi, getImageUrl } from '../services/api';
+import toast from 'react-hot-toast';
 
 // Utility to convert File to Base64
 const convertToBase64 = (file) => {
@@ -18,14 +19,89 @@ const convertToBase64 = (file) => {
 
 export default function Admin() {
   const [activeTab, setActiveTab] = useState('projects');
-  
+  const [isAuthenticated, setIsAuthenticated] = useState(!!sessionStorage.getItem('admin_key'));
+  const [loginKey, setLoginKey] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    if (!loginKey) return;
+
+    const trimmedKey = loginKey.trim();
+    try {
+      // Temporarily store to let interceptor pick it up for the verify call
+      sessionStorage.setItem('admin_key', trimmedKey);
+      
+      const res = await adminApi.post('/admin/verify');
+      
+      if (res.data?.success) {
+        setIsAuthenticated(true);
+        toast.success('Access Granted');
+      }
+    } catch (err) {
+      sessionStorage.removeItem('admin_key');
+      console.error(err);
+      toast.error('Invalid Secret Key');
+    }
+  };
+
+  const handleLogout = () => {
+    sessionStorage.removeItem('admin_key');
+    setIsAuthenticated(false);
+    toast('Logged out');
+  };
+
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <Card className="max-w-md w-full p-8 border-2 border-primary/20 shadow-2xl">
+          <div className="flex flex-col items-center gap-6">
+            <div className="p-4 bg-primary/10 rounded-full">
+              <Lock className="w-10 h-10 text-primary" />
+            </div>
+            <div className="text-center">
+              <h1 className="text-2xl font-bold text-text mb-2">Admin Access</h1>
+              <p className="text-text/60 text-sm">Enter your secret key to manage content.</p>
+            </div>
+            <form onSubmit={handleLogin} className="w-full space-y-4">
+              <div className="relative">
+                <input 
+                  type={showPassword ? "text" : "password"} 
+                  placeholder="Enter Secret Key"
+                  value={loginKey}
+                  onChange={(e) => setLoginKey(e.target.value)}
+                  className="w-full h-12 pl-4 pr-12 rounded-xl border border-border bg-card focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-text/40 hover:text-primary transition-colors"
+                >
+                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                </button>
+              </div>
+              <Button type="submit" className="w-full h-12 text-lg font-bold">
+                Unlock Dashboard
+              </Button>
+            </form>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background text-text transition-colors duration-300 font-sans p-4 md:p-8">
       <div className="max-w-7xl mx-auto">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight text-text text-text">Admin Dashboard</h1>
-            <p className="text-text/70 text-text/70">Manage your portfolio content securely.</p>
+          <div className="flex items-center gap-4">
+            <div>
+              <h1 className="text-3xl font-bold tracking-tight text-text">Admin Dashboard</h1>
+              <p className="text-text/70">Manage your portfolio content securely.</p>
+            </div>
+            <Button variant="primary" size="sm" onClick={handleLogout} className="ml-4 opacity-50 hover:opacity-100">
+              Logout
+            </Button>
           </div>
           
           <div className="flex gap-2 bg-border bg-border p-1 rounded-lg">
@@ -106,20 +182,22 @@ function ProjectsManager() {
     try {
       if (isEditing) {
         await adminApi.post(`/projects/update`, formData);
+        toast.success('Project updated successfully!');
       } else {
         await adminApi.post('/projects/insert', formData);
+        toast.success('Project created successfully!');
       }
       resetForm();
       fetchProjects();
     } catch (err) {
       console.error(err);
-      alert('Failed to save project');
+      toast.error(err.response?.data?.message || 'Failed to save project');
     }
   };
 
   const handleEdit = (project) => {
     setFormData({
-      id: project.id,
+      id: project._id,
       title: project.title || '',
       description: project.description || '',
       image_url: project.image_url || '',
@@ -135,10 +213,11 @@ function ProjectsManager() {
     if (window.confirm('Are you sure you want to delete this project?')) {
       try {
         await adminApi.post(`/projects/delete`, { id });
+        toast.success('Project deleted successfully!');
         fetchProjects();
       } catch (err) {
         console.error(err);
-        alert('Failed to delete project');
+        toast.error('Failed to delete project');
       }
     }
   };
@@ -158,7 +237,7 @@ function ProjectsManager() {
         ) : (
           <div className="space-y-4">
             {projects.map(p => (
-              <Card key={p.id} className="p-4 flex flex-col sm:flex-row gap-4 items-center">
+              <Card key={p._id} className="p-4 flex flex-col sm:flex-row gap-4 items-center">
                 <div className="w-24 h-16 bg-card/50 bg-border rounded flex-shrink-0 overflow-hidden">
                   {p.image_url ? (
                     <img src={getImageUrl(p.image_url)} alt="" className="w-full h-full object-cover" />
@@ -176,7 +255,12 @@ function ProjectsManager() {
                   <Button variant="outline" size="sm" onClick={() => handleEdit(p)}>
                     <Edit2 className="w-4 h-4" />
                   </Button>
-                  <Button variant="outline" size="sm" onClick={() => handleDelete(p.id)} className="text-accent hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20">
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={() => handleDelete(p._id)} 
+                    className="border-red-500/50 text-red-500 hover:bg-red-500 hover:text-white hover:border-red-500 transition-all"
+                  >
                     <Trash2 className="w-4 h-4" />
                   </Button>
                 </div>
@@ -292,20 +376,22 @@ function SkillsManager() {
     try {
       if (isEditing) {
         await adminApi.post(`/skills/update`, formData);
+        toast.success('Skill updated successfully!');
       } else {
         await adminApi.post('/skills/insert', formData);
+        toast.success('Skill created successfully!');
       }
       resetForm();
       fetchSkills();
     } catch (err) {
       console.error(err);
-      alert('Failed to save skill');
+      toast.error(err.response?.data?.message || 'Failed to save skill');
     }
   };
 
   const handleEdit = (skill) => {
     setFormData({
-      id: skill.id,
+      id: skill._id,
       skill_name: skill.skill_name || '',
       category: skill.category || 'Frontend',
       level: skill.level || 80,
@@ -319,10 +405,11 @@ function SkillsManager() {
     if (window.confirm('Are you sure you want to delete this skill?')) {
       try {
         await adminApi.post(`/skills/delete`, { id });
+        toast.success('Skill deleted successfully!');
         fetchSkills();
       } catch (err) {
         console.error(err);
-        alert('Failed to delete skill');
+        toast.error('Failed to delete skill');
       }
     }
   };
@@ -342,7 +429,7 @@ function SkillsManager() {
         ) : (
           <div className="grid sm:grid-cols-2 gap-4">
             {skills.map(s => (
-              <Card key={s.id} className="p-4 flex items-center justify-between group">
+              <Card key={s._id} className="p-4 flex items-center justify-between group">
                 <div className="flex items-center gap-3">
                   {s.icon ? (
                     <img src={getImageUrl(s.icon)} alt="" className="w-8 h-8 object-contain" />
@@ -358,7 +445,12 @@ function SkillsManager() {
                   <Button variant="ghost" size="sm" onClick={() => handleEdit(s)}>
                     <Edit2 className="w-4 h-4" />
                   </Button>
-                  <Button variant="ghost" size="sm" onClick={() => handleDelete(s.id)} className="text-accent">
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={() => handleDelete(s._id)} 
+                    className="border-red-500/50 text-red-500 hover:bg-red-500 hover:text-white hover:border-red-500 transition-all ml-1"
+                  >
                     <Trash2 className="w-4 h-4" />
                   </Button>
                 </div>

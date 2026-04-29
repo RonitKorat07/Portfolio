@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import Home from './pages/Home';
 import Admin from './pages/Admin';
 
+import { Toaster } from 'react-hot-toast';
+
 function App() {
   const [currentPath, setCurrentPath] = useState(window.location.pathname);
 
@@ -16,6 +18,7 @@ function App() {
 
   return (
     <>
+      <Toaster position="top-right" />
       {currentPath === '/admin' ? <Admin /> : <Home />}
     </>
   );

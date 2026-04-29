@@ -7,12 +7,21 @@ const api = axios.create({
 });
 
 // Admin-specific API instance with the secret key
+// Admin-specific API instance with dynamic secret key
 export const adminApi = axios.create({
   baseURL: baseURL + '/api',
   headers: {
     'Content-Type': 'application/json',
-    'x-admin-key': import.meta.env.VITE_ADMIN_SECRET_KEY || '',
   },
+});
+
+// Interceptor to add the key from sessionStorage to every admin request
+adminApi.interceptors.request.use((config) => {
+  const adminKey = sessionStorage.getItem('admin_key');
+  if (adminKey) {
+    config.headers['x-admin-key'] = adminKey;
+  }
+  return config;
 });
 
 export const getImageUrl = (imagePath) => {

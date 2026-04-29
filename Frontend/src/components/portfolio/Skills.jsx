@@ -114,7 +114,7 @@ export function Skills() {
                 </div>
                 <div className="flex flex-col gap-6 flex-1 justify-center">
                   {category.skills && category.skills.map((skill) => (
-                    <div key={skill.id || skill.skill_name} className="flex flex-col gap-1.5">
+                    <div key={skill._id || skill.id || skill.skill_name} className="flex flex-col gap-1.5">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3 group/item">
                           {skill.icon ? (

@@ -73,7 +73,7 @@ export function Projects() {
         ) : (
           <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
             {projects.map((project) => (
-              <ProjectCard key={project.id} project={project} />
+              <ProjectCard key={project._id || project.id} project={project} />
             ))}
           </div>
         )}
@@ -127,7 +127,7 @@ function ProjectCard({ project }) {
         {/* Tech Stack Pills */}
         {project.tech_stack && (
           <div className="flex flex-wrap gap-2 mb-6">
-            {project.tech_stack.split(',').map((tech, idx) => (
+            {(Array.isArray(project.tech_stack) ? project.tech_stack : project.tech_stack.split(',')).map((tech, idx) => (
               <span key={idx} className="text-xs font-medium px-2.5 py-1 bg-primary/10 text-primary rounded-md border border-primary/20">
                 {tech.trim()}
               </span>
